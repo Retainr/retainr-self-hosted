@@ -1,5 +1,7 @@
 # Retainr Self-Hosted
 
+**Start here for a new pilot installation.** This is the independent MIT-licensed alpha for website handovers and client maintenance. If you already run [the original Retainr/self-hosted portal](https://github.com/Retainr/self-hosted), follow that repository’s guidance for your existing records. This alpha starts with a fresh database and has no full migration from the original portal.
+
 A local client handover portal for freelancers and small agencies. This independent implementation starts with an empty database and uses Node’s HTTP and SQLite modules. No npm install or Retainr account is needed.
 
 See [a booking-page request move from quote to delivery](https://retainr.github.io/retainr-self-hosted/) in a read-only walkthrough generated from the portal.

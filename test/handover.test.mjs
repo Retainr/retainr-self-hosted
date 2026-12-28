@@ -21,6 +21,12 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
  for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,cents:4900},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]])
    assert.equal((await post('/e/1/'+action,data,key)).status,303,action);
+ const blueprint=await (await fetch(base+'/e/1/blueprint',{headers:{cookie:owner}})).json();
+ assert.deepEqual(blueprint,{version:1,title:'First',scope:'One hour per month'});
+ assert.equal((await post('/import',{blueprint:JSON.stringify(blueprint)},owner)).status,201);
+ assert.equal((await fetch(base+'/e/1/blueprint',{headers:{cookie:client}})).status,404);
+ assert.equal((await fetch(base+'/export',{headers:{cookie:client}})).status,404);
+ assert.equal((await post('/e/1/deliver',{request:1},client)).status,400);
  const exported=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
  assert.equal(exported.engagements[0].requests[0].status,'delivered');
  assert.equal(JSON.stringify(exported).includes(clientKey),false);

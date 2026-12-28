@@ -1,0 +1,12 @@
+services:
+  portal:
+    build: .
+    restart: unless-stopped
+    ports: ["127.0.0.1:8184:8184"]
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:8184}
+    volumes: ["records:/opt/retainr/state"]
+    healthcheck:
+      test: ["CMD","node","-e","fetch('http://127.0.0.1:8184/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+volumes:
+  records:

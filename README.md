@@ -1,0 +1,11 @@
+# Retainr Self-Hosted
+
+A local client handover portal for freelancers and small agencies. This independent implementation starts with an empty database and uses Node’s HTTP and SQLite modules. No npm install or Retainr account is needed.
+
+With Node 24, run `node app.mjs` and open http://127.0.0.1:8184. Read the access key from state/owner.key in your private editor. Sign in, create a handover and share its client key privately. A client accepts the maintenance scope, submits a change and approves the quoted USD price. The owner records work started and delivered, then shares a report. Handover documents support plain text. Owners can download a reusable JSON scope blueprint and import it for another engagement. Exports include confidential client content.
+
+For Docker run `docker compose up --build -d`. State persists in the records volume. For remote use put a customer-owned HTTPS reverse proxy in front of the loopback port and set PUBLIC_ORIGIN to the exact external HTTPS origin. Configure login throttling at the proxy for per-client handling. The application checks POST origins, escapes rendered text and scopes records to each client key. Owner key rotation requires stopping the server, securely replacing state/owner.key with 64 random hex characters and restarting. Restarting clears sessions.
+
+Run `node recovery.mjs backup state /protected/location/portal.sqlite` while the portal runs. Use a new filename each time. Copy the snapshot to customer-controlled backup storage. Rehearse with `node recovery.mjs restore /protected/location/portal.sqlite recovery-state`. Start the restored copy with `RETAINR_STATE=recovery-state PORT=8284 node app.mjs`. Recovery generates a new owner key and preserves client keys. An upgrade should be rehearsed on a restored copy before switching traffic.
+
+Run `node --test` from the checkout. This initial implementation is independent of the separate commercial marketplace. Imported scope blueprints must follow the version-1 title/scope schema. Full migration of older portal databases is outside this initial release.

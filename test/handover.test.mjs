@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync,rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { initialize,server } from '../app.mjs';
+test('two private engagements, quotes, delivery and recovery',async t=>{
+ const root=mkdtempSync(join(tmpdir(),'retainr-')), dir=join(root,'state');
+ t.after(()=>rmSync(root,{force:true,recursive:true}));
+ const ctx=initialize(dir),origin='http://localhost:8184',app=server(ctx,origin);
+ await new Promise(r=>app.listen(0,'127.0.0.1',r));
+ t.after(async()=>{await new Promise(r=>app.close(r));ctx.store.db.close();});
+ const base='http://127.0.0.1:'+app.address().port;
+ const post=(path,data,cookie='',source=origin)=>fetch(base+path,{method:'POST',redirect:'manual',headers:{origin:source,cookie},body:new URLSearchParams(data)});
+ const login=async(key)=>(await post('/login',{key})).headers.get('set-cookie').split(';')[0];
+ const owner=await login(ctx.owner);
+ const create=async(title)=>(await (await post('/create',{title,scope:'One hour per month'},owner)).text()).match(/<pre>([0-9a-f]{64})</)[1];
+ const clientKey=await create('First'),client=await login(clientKey),other=await login(await create('Second'));
+ assert.equal((await post('/e/1/request',{text:'Update footer'},other)).status,404);
+ assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
+ for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,cents:4900},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]])
+   assert.equal((await post('/e/1/'+action,data,key)).status,303,action);
+ const exported=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
+ assert.equal(exported.engagements[0].requests[0].status,'delivered');
+ assert.equal(JSON.stringify(exported).includes(clientKey),false);
+ const snap=join(root,'snapshot'),restored=join(root,'restored');
+ execFileSync(process.execPath,['recovery.mjs','backup',dir,snap]);
+ execFileSync(process.execPath,['recovery.mjs','restore',snap,restored]);
+ const recovered=initialize(restored);assert.equal(recovered.store.client(clientKey),1);
+ assert.deepEqual(recovered.store.load(1),ctx.store.load(1));recovered.store.db.close();
+ const reopened=initialize(dir);assert.equal(reopened.owner,ctx.owner);reopened.store.db.close();
+});

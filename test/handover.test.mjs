@@ -15,12 +15,25 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  const post=(path,data,cookie='',source=origin)=>fetch(base+path,{method:'POST',redirect:'manual',headers:{origin:source,cookie},body:new URLSearchParams(data)});
  const login=async(key)=>(await post('/login',{key})).headers.get('set-cookie').split(';')[0];
  const owner=await login(ctx.owner);
+ const readPage=async(path,cookie)=>(await fetch(base+path,{headers:{cookie}})).text();
+ assert.match(await readPage('/',owner),/Start with one website/);
  const create=async(title)=>(await (await post('/create',{title,scope:'One hour per month'},owner)).text()).match(/<pre>([0-9a-f]{64})</)[1];
  const clientKey=await create('First'),client=await login(clientKey),other=await login(await create('Second'));
  assert.equal((await post('/e/1/request',{text:'Update footer'},other)).status,404);
  assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
- for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]])
+ for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]]) {
    assert.equal((await post('/e/1/'+action,data,key)).status,303,action);
+   const inbox=await readPage('/',owner);
+   const label={request:'Prepare quote',approve:'Start approved work',start:'Review work in progress'}[action];
+   if(label){
+     assert.ok(inbox.includes(label+' · Update footer'));
+     assert.match(inbox,/href="\/e\/1#request-1"/);
+     assert.match(await readPage('/e/1',owner),/id="request-1"/);
+   } else {
+     assert.doesNotMatch(inbox,/Update footer/);
+   }
+ }
+ assert.doesNotMatch(await readPage('/',other),/Update footer|Your next actions/);
  assert.equal((await fetch(base+'/e/1/evidence',{headers:{cookie:client}})).status,404);
  const evidence=await (await fetch(base+'/e/1/evidence',{headers:{cookie:owner}})).json();
  const [record]=evidence.engagements[0].requests;

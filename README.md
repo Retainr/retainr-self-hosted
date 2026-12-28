@@ -16,7 +16,7 @@ Run `node --test` from the checkout. This initial implementation is independent 
 
 ### Monthly reporting
 
-Open a handover as its owner and choose **Export requests for maintenance reporting**. The file is private and contains request descriptions for that engagement. Use it as input to the separate Maintenance Intelligence collector. The full administrative export remains available on the owner home page. For installations upgraded from the initial alpha, already-delivered requests without a recorded delivery date require manual review before assigning them to a month.
+Open a handover as its owner and choose **Export requests for maintenance reporting**. The file is private and contains request descriptions for that engagement. Use it as input to the separate Maintenance Intelligence collector. The owner home page provides a full JSON export from one consistent database snapshot. Each request includes its most recent transition time in UTC (`updatedAt`), or `null` when the time is unknown. For installations upgraded from the initial alpha, already-delivered requests without a recorded delivery date require manual review before assigning them to a month.
 
 ### Standalone extensions
 

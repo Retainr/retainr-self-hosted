@@ -56,8 +56,23 @@ export function openStore(file) {
   function load(id) {
     const engagement = db.prepare('SELECT id,title,scope,accepted FROM engagements WHERE id=?').get(id);
     if (!engagement) throw Error('Unknown engagement');
-    return {...engagement,...Object.fromEntries(['requests','notes','history'].map(table =>
+    const requests = db.prepare(`SELECT r.*, a.changed_at AS updatedAt
+      FROM requests r LEFT JOIN request_activity a ON a.request=r.id
+      WHERE r.engagement=? ORDER BY r.id`).all(id);
+    return {...engagement,requests,...Object.fromEntries(['notes','history'].map(table =>
       [table,db.prepare('SELECT * FROM '+table+' WHERE engagement=? ORDER BY id').all(id)]))};
+  }
+  function exportEngagements() {
+    // All engagement, request, note and history records must describe the same snapshot.
+    db.exec('BEGIN');
+    try {
+      const engagements = list().map(({id}) => load(id));
+      db.exec('COMMIT');
+      return {version:1, engagements};
+    } catch (error) {
+      db.exec('ROLLBACK');
+      throw error;
+    }
   }
   function apply(id,actor,action,data) {
     db.exec('BEGIN IMMEDIATE');
@@ -82,5 +97,5 @@ export function openStore(file) {
       db.exec('COMMIT');
     } catch(error) {db.exec('ROLLBACK');throw error;}
   }
-  return {db,create,replaceClientKey,list,load,apply,reportInput,client:key=>db.prepare('SELECT id FROM engagements WHERE client=?').get(digest(key))?.id};
+  return {db,create,replaceClientKey,list,load,apply,reportInput,exportEngagements,client:key=>db.prepare('SELECT id FROM engagements WHERE client=?').get(digest(key))?.id};
 }

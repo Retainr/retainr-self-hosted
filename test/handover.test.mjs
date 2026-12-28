@@ -36,7 +36,12 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.equal((await post('/e/1/deliver',{request:1},client)).status,400);
  const exported=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
  assert.equal(exported.engagements[0].requests[0].status,'delivered');
+ assert.equal(exported.engagements[0].requests[0].updatedAt,record.updatedAt);
  assert.equal(JSON.stringify(exported).includes(clientKey),false);
+ // Pre-activity-tracking installations have requests with no known transition date.
+ ctx.store.db.prepare('DELETE FROM request_activity WHERE request=?').run(record.id);
+ const legacyExport=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
+ assert.equal(legacyExport.engagements[0].requests[0].updatedAt,null);
  const replacement=await post('/e/1/rekey',{},owner);
  const nextKey=(await replacement.text()).match(/<pre>([0-9a-f]{64})<\/pre>/)[1];
  assert.equal((await post('/login',{key:clientKey})).status,401);

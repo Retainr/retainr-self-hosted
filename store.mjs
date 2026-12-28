@@ -21,6 +21,7 @@ export function openStore(file) {
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS engagements(id INTEGER PRIMARY KEY,title TEXT NOT NULL,scope TEXT NOT NULL,client TEXT NOT NULL UNIQUE,accepted TEXT);
     CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,text TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'requested',cents INTEGER);
+    CREATE TABLE IF NOT EXISTS quote_dates(request INTEGER PRIMARY KEY REFERENCES requests(id), delivery_date TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,kind TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,actor TEXT NOT NULL,action TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
   // Older databases have no per-request dates. Begin recording on the next real transition.
@@ -71,8 +72,9 @@ export function openStore(file) {
   function load(id) {
     const engagement = db.prepare('SELECT id,title,scope,accepted FROM engagements WHERE id=?').get(id);
     if (!engagement) throw Error('Unknown engagement');
-    const requests = db.prepare(`SELECT r.*, a.changed_at AS updatedAt
+    const requests = db.prepare(`SELECT r.*, a.changed_at AS updatedAt, q.delivery_date AS quotedDeliveryDate
       FROM requests r LEFT JOIN request_activity a ON a.request=r.id
+      LEFT JOIN quote_dates q ON q.request=r.id
       WHERE r.engagement=? ORDER BY r.id`).all(id);
     return {...engagement,requests,...Object.fromEntries(['notes','history'].map(table =>
       [table,db.prepare('SELECT * FROM '+table+' WHERE engagement=? ORDER BY id').all(id)]))};
@@ -107,6 +109,13 @@ export function openStore(file) {
           .run(transition[2],action==='quote'?quoteCents(data):null,data.request,id,transition[1]);
       }
       if(result.changes!==1) throw Error('Action unavailable');
+      if(action==='quote' && data.deliveryDate) {
+        const date = data.deliveryDate;
+        const instant = Date.parse(date+'T00:00:00Z');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isFinite(instant) ||
+            new Date(instant).toISOString().slice(0,10)!==date) throw Error('Invalid delivery date');
+        db.prepare('INSERT INTO quote_dates(request,delivery_date) VALUES(?,?)').run(data.request,date);
+      }
       db.prepare('INSERT INTO history(engagement,actor,action) VALUES(?,?,?)').run(id,actor,action);
       db.exec('COMMIT');
     } catch(error) {db.exec('ROLLBACK');throw error;}

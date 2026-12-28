@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>What is client reporting time worth? · Retainr</title>
+<style>
+*{box-sizing:border-box}body{max-width:42rem;margin:2rem auto;padding:0 1rem;color:#162f35;background:#fafbf8;font:1rem/1.55 system-ui}h1,h2{line-height:1.15}a{color:#075a49}label{display:block;margin:1rem 0}input,select{display:block;width:100%;padding:.6rem;font:inherit}output{display:block;margin:1rem 0;padding:1rem;background:#eef4f1;white-space:pre-line}
+</style>
+<main>
+<a href="./">Retainr handover walkthrough</a>
+<h1>What is client reporting time worth?</h1>
+<p>Time one client report from gathering evidence to the version you would send. Include corrections and review in both timings. Use comparable work.</p>
+<label>Compare a proposed offer
+<select id="offer"><option value="once">Maintenance Intelligence · US$49 once</option><option value="monthly">Pro Membership · US$59 per month</option></select></label>
+<p id="baseline">Use your usual reporting process as the baseline.</p>
+<label>Baseline minutes per report <input type="number" min="0" step="any" id="before"></label>
+<label>Minutes per reviewed report with the proposed offer <input type="number" min="0" step="any" id="after"></label>
+<label>Comparable reports you prepare each month <input type="number" min="1" step="1" id="reports"></label>
+<label>Value of an hour of your time (USD) <input type="number" min="0" step="any" id="rate"></label>
+<output id="result" aria-live="polite">Enter your figures to see the estimate.</output>
+<p>Estimated time value equals minutes saved per report × reports per month × hourly rate ÷ 60. Released time only becomes income if you use it for paid work. Account separately for setup time and any provider fees. Figures stay in this browser tab.</p>
+<noscript>Enable JavaScript for the calculation, or apply the formula above yourself.</noscript>
+</main>
+<script src="reporting-value.js"></script>
+</html>

@@ -30,6 +30,8 @@ Run `node --test` from the checkout. This initial implementation is independent 
 
 Open a handover as its owner and choose **Export requests for maintenance reporting**. The file is private and contains request descriptions for that engagement. Use it as input to the separate Maintenance Intelligence collector. The owner home page provides a full JSON export from one consistent database snapshot. Each request includes its most recent transition time in UTC (`updatedAt`), or `null` when the time is unknown. For installations upgraded from the initial alpha, already-delivered requests without a recorded delivery date require manual review before assigning them to a month.
 
+When evaluating Maintenance Intelligence, time two comparable client reports through final review. Use the [private reporting calculator](https://retainr.github.io/retainr-self-hosted/reporting-value.html) to compare your measured time with the proposed one-time or monthly price. The calculator also opens offline from `docs/reporting-value.html`.
+
 ### Standalone extensions
 
 [Care Plan](extensions/care-plan/README.md) is a free MIT example for reporting a monthly allowance from manually recorded work. Copy the tool to a separate directory. On Node 24 use `node --permission --allow-fs-read=./report.mjs --allow-fs-read=./sample.json report.mjs sample.json` there to run the example with restricted file access. Extensions run outside the portal and receive only the files the operator selects. A manifest describes permissions; it does not enforce isolation. Review the source before running an extension and isolate untrusted code at the operating-system level.

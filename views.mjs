@@ -30,7 +30,7 @@ export function engagement(e,owner){
   const labels={quote:'Send quote',approve:'Approve this quote',start:'Start work',deliver:'Mark delivered'};
   const requests=e.requests.map(r=>{
     const step=steps[r.status];
-    return `<div id="request-${r.id}"><article><strong>${escape(r.text)}</strong><p>${escape(r.status)}${r.cents===null?'':' · USD '+(r.cents/100).toFixed(2)}</p>${step?post(step,`<input type="hidden" name="request" value="${r.id}">`+(step==='quote'?'<label>Quote amount (USD)<input required name="price" inputmode="decimal" pattern="[0-9]{1,7}([.][0-9]{1,2})?" placeholder="49.00"></label>':''),labels[step]):''}</article></div>`;
+    return `<div id="request-${r.id}"><article><strong>${escape(r.text)}</strong><p>${escape(r.status)}${r.cents===null?'':' · USD '+(r.cents/100).toFixed(2)}</p>${r.quotedDeliveryDate?'<p>Quoted delivery date: '+escape(r.quotedDeliveryDate)+'</p>':''}${step?post(step,`<input type="hidden" name="request" value="${r.id}">`+(step==='quote'?'<label>Quote amount (USD)<input required name="price" inputmode="decimal" pattern="[0-9]{1,7}([.][0-9]{1,2})?" placeholder="49.00"></label><label>Delivery date (optional)<input type="date" name="deliveryDate"></label>':''),labels[step]):''}</article></div>`;
   }).join('');
   return page(e.title,(owner?`<p><a href="/">All client handovers</a></p><a href="/e/${e.id}/blueprint">Download reusable scope blueprint</a> · <a href="/e/${e.id}/evidence">Export requests for maintenance reporting</a>`:'')+`<h2>Agreement</h2><pre>${escape(e.scope)}</pre>`+(e.accepted?'Accepted '+escape(e.accepted):owner?'Awaiting acceptance':post('accept','','Accept agreement'))+
     '<h2>Change requests</h2>'+requests+(owner?'':post('request',input('text','Requested change',true),'Submit request'))+

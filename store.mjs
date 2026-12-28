@@ -41,6 +41,17 @@ export function openStore(file) {
       .run(field(data.title,160),field(data.scope,12000),digest(key)).lastInsertRowid;
     return {id:Number(id),key};
   }
+  function replaceClientKey(id) {
+    const key=token();
+    db.exec('BEGIN IMMEDIATE');
+    try {
+      const result=db.prepare('UPDATE engagements SET client=? WHERE id=?').run(digest(key),id);
+      if(result.changes!==1) throw Error('Unknown engagement');
+      db.prepare("INSERT INTO history(engagement,actor,action) VALUES(?,'owner','replace client key')").run(id);
+      db.exec('COMMIT');
+      return key;
+    } catch(error) {db.exec('ROLLBACK');throw error;}
+  }
   function list() {return db.prepare('SELECT id,title,scope,accepted FROM engagements ORDER BY id').all();}
   function load(id) {
     const engagement = db.prepare('SELECT id,title,scope,accepted FROM engagements WHERE id=?').get(id);
@@ -71,5 +82,5 @@ export function openStore(file) {
       db.exec('COMMIT');
     } catch(error) {db.exec('ROLLBACK');throw error;}
   }
-  return {db,create,list,load,apply,reportInput,client:key=>db.prepare('SELECT id FROM engagements WHERE client=?').get(digest(key))?.id};
+  return {db,create,replaceClientKey,list,load,apply,reportInput,client:key=>db.prepare('SELECT id FROM engagements WHERE client=?').get(digest(key))?.id};
 }

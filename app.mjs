@@ -67,6 +67,12 @@ export function server({store,owner},origin){
       }
       const match=path.match(/^\/e\/(\d+)(?:\/([a-z]+))?$/);
       if(!match || (!isOwner && Number(match[1])!==id))return send(404);
+      if(match[2]==='rekey' && isOwner && req.method==='POST'){
+        const engagementId=Number(match[1]);
+        const key=store.replaceClientKey(engagementId);
+        for(const [sessionKey,active] of sessions) if(active.id===engagementId) sessions.delete(sessionKey);
+        return send(200,page('Client key replaced','<p>Share the new key privately with the client.</p><pre>'+key+'</pre><a href="/e/'+engagementId+'">Return to handover</a>'));
+      }
       if(match[2]==='evidence' && isOwner && req.method==='GET'){
         res.setHeader('Content-Disposition','attachment; filename="retainr-engagement-'+match[1]+'.json"');
         return send(200,JSON.stringify(store.reportInput(Number(match[1]))),'application/json');

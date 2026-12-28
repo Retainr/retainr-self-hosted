@@ -16,5 +16,5 @@ export function engagement(e,owner){
   return page(e.title,(owner?`<a href="/e/${e.id}/blueprint">Download reusable scope blueprint</a> · <a href="/e/${e.id}/evidence">Export requests for maintenance reporting</a>`:'')+`<h2>Agreement</h2><pre>${escape(e.scope)}</pre>`+(e.accepted?'Accepted '+escape(e.accepted):owner?'Awaiting acceptance':post('accept','','Accept agreement'))+
     '<h2>Change requests</h2>'+requests+(owner?'':post('request',input('text','Requested change',true),'Submit request'))+
     '<h2>Handover documents and reports</h2>'+e.notes.map(n=>`<article><small>${escape(n.kind)}</small><h3>${escape(n.title)}</h3><pre>${escape(n.body)}</pre></article>`).join('')+
-    (owner?['document','report'].map(k=>post(k,input('title','Title')+input('body','Text to share with this client',true),'Publish '+k)).join(''):'')+form('/logout','','Sign out'));
+    (owner?['document','report'].map(k=>post(k,input('title','Title')+input('body','Text to share with this client',true),'Publish '+k)).join(''):'')+(owner?post('rekey','','Replace client key and sign client out'):'')+form('/logout','','Sign out'));
 }

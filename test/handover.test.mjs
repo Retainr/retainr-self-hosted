@@ -37,10 +37,16 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  const exported=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
  assert.equal(exported.engagements[0].requests[0].status,'delivered');
  assert.equal(JSON.stringify(exported).includes(clientKey),false);
+ const replacement=await post('/e/1/rekey',{},owner);
+ const nextKey=(await replacement.text()).match(/<pre>([0-9a-f]{64})<\/pre>/)[1];
+ assert.equal((await post('/login',{key:clientKey})).status,401);
+ assert.equal((await fetch(base+'/e/1',{headers:{cookie:client}})).status,401);
+ assert.equal((await fetch(base+'/e/2',{headers:{cookie:other}})).status,200);
+ assert.ok(await login(nextKey));
  const snap=join(root,'snapshot'),restored=join(root,'restored');
  execFileSync(process.execPath,['recovery.mjs','backup',dir,snap]);
  execFileSync(process.execPath,['recovery.mjs','restore',snap,restored]);
- const recovered=initialize(restored);assert.equal(recovered.store.client(clientKey),1);
+ const recovered=initialize(restored);assert.equal(recovered.store.client(nextKey),1);
  assert.deepEqual(recovered.store.load(1),ctx.store.load(1));recovered.store.db.close();
  const reopened=initialize(dir);assert.equal(reopened.owner,ctx.owner);reopened.store.db.close();
 });

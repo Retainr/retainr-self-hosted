@@ -8,9 +8,19 @@ See [a booking-page request move from quote to delivery](https://retainr.github.
 
 For the current pilot build, download and extract the ZIP from [GitHub Releases](https://github.com/Retainr/retainr-self-hosted/releases). Developers testing a handover can [join the pilot](https://github.com/Retainr/retainr-self-hosted/issues/2).
 
-With Node 24, run `node scripts/check-install.mjs` before first startup. This checks the local SQLite runtime, state directory access and listening port. Run it with the same user and environment as the portal. Then run `node app.mjs` and open http://127.0.0.1:8184. Read the access key from state/owner.key in your private editor. Sign in, create a handover and share its client key privately. A client accepts the maintenance scope, submits a change and approves the quoted USD price. The owner records work started and delivered, then shares a report. Handover documents support plain text. Owners can download a reusable JSON scope blueprint and import it for another engagement. Exports include confidential client content.
+With Node 24, run `node scripts/check-install.mjs` before first startup. This checks the local SQLite runtime, state directory access and listening port. Run it with the same user and environment as the portal. Then run `node app.mjs` and open http://127.0.0.1:8184. Read the access key from state/owner.key in your private editor. Sign in, create a handover and share its client key privately. A client accepts the maintenance scope and submits a change. Enter the quote in US dollars (for example, `49.50` for $49.50). The client sees that amount before approving. The owner records work started and delivered, then shares a report. Handover documents support plain text. Owners can download a reusable JSON scope blueprint and import it for another engagement. Exports include confidential client content.
 
 For Docker run `docker compose up --build -d`. State persists in the records volume. For remote use put a customer-owned HTTPS reverse proxy in front of the loopback port and set PUBLIC_ORIGIN to the exact external HTTPS origin. Configure login throttling at the proxy for per-client handling. The application checks POST origins, escapes rendered text and scopes records to each client key. Owner key rotation requires stopping the server, securely replacing state/owner.key with 64 random hex characters and restarting. Restarting clears sessions.
+
+For example, if your existing Caddy proxy runs on the same host, point your domain at that host and use the following site block, substituting your own domain:
+
+```caddyfile
+handover.example.com {
+    reverse_proxy 127.0.0.1:8184
+}
+```
+
+Put `PUBLIC_ORIGIN=https://handover.example.com` in a private `.env` next to `compose.yaml` and run `docker compose up -d` to apply it. For direct Node installations set the same variable in the service environment. Verify that the external HTTPS URL opens the portal, sign in and submit a fictional request before inviting a client. A successful health check alone does not exercise forms or cookies.
 
 Run `node recovery.mjs backup state /protected/location/portal.sqlite` while the portal runs. Use a new filename each time. Copy the snapshot to customer-controlled backup storage. Rehearse with `node recovery.mjs restore /protected/location/portal.sqlite recovery-state`. Start the restored copy with `RETAINR_STATE=recovery-state PORT=8284 node app.mjs`. Recovery generates a new owner key and preserves client keys. An upgrade should be rehearsed on a restored copy before switching traffic.
 

@@ -7,6 +7,15 @@ function field(value, limit = 1000) {
   if (typeof value !== 'string' || !value.trim() || value.length > limit) throw Error('Invalid field');
   return value.trim();
 }
+function quoteCents(data) {
+  if (!Object.hasOwn(data, 'price')) {
+    if (/^\d{1,9}$/.test(data.cents)) return Number(data.cents);
+    throw Error('Invalid price in cents');
+  }
+  const match = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(data.price);
+  if (!match || Object.hasOwn(data, 'cents')) throw Error('Invalid USD price');
+  return Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'));
+}
 export function openStore(file) {
   const db = new DatabaseSync(file);
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
@@ -88,9 +97,8 @@ export function openStore(file) {
         const transitions={quote:['owner','requested','quoted'],approve:['client','quoted','approved'],start:['owner','approved','in progress'],deliver:['owner','in progress','delivered']};
         const transition=Object.hasOwn(transitions,action) && transitions[action];
         if (!transition || transition[0]!==actor) throw Error('Action unavailable');
-        if(action==='quote' && !/^\d{1,9}$/.test(data.cents)) throw Error('Enter a USD price in cents');
         result=db.prepare('UPDATE requests SET status=?,cents=COALESCE(?,cents) WHERE id=? AND engagement=? AND status=?')
-          .run(transition[2],action==='quote'?Number(data.cents):null,data.request,id,transition[1]);
+          .run(transition[2],action==='quote'?quoteCents(data):null,data.request,id,transition[1]);
       }
       if(result.changes!==1) throw Error('Action unavailable');
       db.prepare('INSERT INTO history(engagement,actor,action) VALUES(?,?,?)').run(id,actor,action);

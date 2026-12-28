@@ -26,6 +26,10 @@ Run `node recovery.mjs backup state /protected/location/portal.sqlite` while the
 
 Run `node --test` from the checkout. This initial implementation is independent of the separate commercial marketplace. Imported scope blueprints must follow the version-1 title/scope schema. Full migration of older portal databases is outside this initial release.
 
+### Clarify a client request
+
+Open **Discuss this request** under a change request to ask a question or reply. Both the client and developer can read the thread on their next page load. Use the separate approval and delivery controls to record those decisions. The owner's full export and SQLite backup include the conversation. The maintenance evidence export contains request data only.
+
 ### Monthly reporting
 
 Open a handover as its owner and choose **Export requests for maintenance reporting**. The file is private and contains request descriptions for that engagement. Use it as input to the separate Maintenance Intelligence collector. The owner home page provides a full JSON export from one consistent database snapshot. Each request includes its most recent transition time in UTC (`updatedAt`), or `null` when the time is unknown. For installations upgraded from the initial alpha, already-delivered requests without a recorded delivery date require manual review before assigning them to a month.

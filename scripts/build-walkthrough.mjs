@@ -26,8 +26,8 @@ try {
   store.apply(id, 'client', 'request', {text: 'Add a booking page for studio visits.'});
   const request = store.load(id).requests[0].id;
   capture('A client asks for a booking page', 'Juniper Studio has accepted its maintenance scope. A new page is extra work, so the developer can quote for it.', 'requested', true);
-  store.apply(id, 'owner', 'quote', {request, cents: 8500});
-  capture('The client sees the price', 'The quote is now visible in the private client portal. The client chooses whether to approve the USD 85 charge.', 'quoted');
+  store.apply(id, 'owner', 'quote', {request, price: '85.00', deliveryDate: '2027-02-12'});
+  capture('The client sees the price and delivery date', 'The quote is now visible in the private client portal. The client chooses whether to approve USD 85 for delivery by February 12.', 'quoted');
   store.apply(id, 'client', 'approve', {request});
   capture('The developer can start', 'Approval records the agreement to proceed. At this point the monthly reporting export still lists the request as approved.', 'approved', true);
   assert.equal(store.reportInput(id).engagements[0].requests[0].status, 'approved');
@@ -54,5 +54,5 @@ const output = `<!doctype html>
 <main><h1>From a booking-page request to a maintenance report</h1><p>Follow a fictional handover in the free portal. These read-only excerpts are generated with Retainr’s own request workflow and portal views.</p>
 ${steps.join('\n')}
 <section><h2>The client’s monthly report</h2>${report}</section></main>
-<footer><a href="${repository}/releases">Download the free alpha</a><a href="${repository}/issues/2">Join the developer pilot</a></footer></body></html>\n`;
+<footer><a href="reporting-value.html">Estimate the value of reporting time</a><a href="${repository}/releases">Download the free alpha</a><a href="${repository}/issues/2">Join the developer pilot</a></footer></body></html>\n`;
 writeFileSync(new URL('../docs/index.html', import.meta.url), output);

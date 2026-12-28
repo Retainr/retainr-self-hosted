@@ -1,0 +1,9 @@
+{
+  "id": "io.retainr.care-plan",
+  "version": "1.0.0",
+  "compatibleInput": "retainr-care-plan/1",
+  "runtime": "Node.js 24",
+  "entry": "report.mjs",
+  "permissions": ["read selected input file", "write report to standard output"],
+  "network": false
+}

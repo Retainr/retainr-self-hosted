@@ -14,6 +14,27 @@ export function openStore(file) {
     CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,text TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'requested',cents INTEGER);
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,kind TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,actor TEXT NOT NULL,action TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
+  // Older databases have no per-request dates. Begin recording on the next real transition.
+  db.exec(`CREATE TABLE IF NOT EXISTS request_activity (
+      request INTEGER PRIMARY KEY REFERENCES requests(id), changed_at TEXT NOT NULL
+    );
+    CREATE TRIGGER IF NOT EXISTS record_request_creation AFTER INSERT ON requests BEGIN
+      INSERT INTO request_activity VALUES(NEW.id,strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+    END;
+    CREATE TRIGGER IF NOT EXISTS record_request_transition AFTER UPDATE OF status ON requests
+    WHEN NEW.status <> OLD.status BEGIN
+      INSERT INTO request_activity VALUES(NEW.id,strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+      ON CONFLICT(request) DO UPDATE SET changed_at=excluded.changed_at;
+    END;`);
+  function reportInput(id) {
+    if (!db.prepare('SELECT id FROM engagements WHERE id=?').get(id)) throw Error('Unknown engagement');
+    const requests = db.prepare(`SELECT r.id, r.text AS description,
+      CASE r.status WHEN 'delivered' THEN 'completed' ELSE r.status END AS status,
+      a.changed_at AS updatedAt
+      FROM requests r LEFT JOIN request_activity a ON a.request=r.id
+      WHERE r.engagement=? ORDER BY r.id`).all(id);
+    return {version:1, engagements:[{id,requests}]};
+  }
   function create(data) {
     const key = token();
     const id = db.prepare('INSERT INTO engagements(title,scope,client) VALUES(?,?,?)')
@@ -50,5 +71,5 @@ export function openStore(file) {
       db.exec('COMMIT');
     } catch(error) {db.exec('ROLLBACK');throw error;}
   }
-  return {db,create,list,load,apply,client:key=>db.prepare('SELECT id FROM engagements WHERE client=?').get(digest(key))?.id};
+  return {db,create,list,load,apply,reportInput,client:key=>db.prepare('SELECT id FROM engagements WHERE client=?').get(digest(key))?.id};
 }

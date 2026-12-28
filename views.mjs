@@ -13,7 +13,7 @@ export function engagement(e,owner){
     const step=steps[r.status];
     return `<article><strong>${escape(r.text)}</strong><p>${escape(r.status)}${r.cents===null?'':' · USD '+(r.cents/100).toFixed(2)}</p>${step?post(step,`<input type="hidden" name="request" value="${r.id}">`+(step==='quote'?input('cents','Price in USD cents'):''),labels[step]):''}</article>`;
   }).join('');
-  return page(e.title,(owner?`<a href="/e/${e.id}/blueprint">Download reusable scope blueprint</a>`:'')+`<h2>Agreement</h2><pre>${escape(e.scope)}</pre>`+(e.accepted?'Accepted '+escape(e.accepted):owner?'Awaiting acceptance':post('accept','','Accept agreement'))+
+  return page(e.title,(owner?`<a href="/e/${e.id}/blueprint">Download reusable scope blueprint</a> · <a href="/e/${e.id}/evidence">Export requests for maintenance reporting</a>`:'')+`<h2>Agreement</h2><pre>${escape(e.scope)}</pre>`+(e.accepted?'Accepted '+escape(e.accepted):owner?'Awaiting acceptance':post('accept','','Accept agreement'))+
     '<h2>Change requests</h2>'+requests+(owner?'':post('request',input('text','Requested change',true),'Submit request'))+
     '<h2>Handover documents and reports</h2>'+e.notes.map(n=>`<article><small>${escape(n.kind)}</small><h3>${escape(n.title)}</h3><pre>${escape(n.body)}</pre></article>`).join('')+
     (owner?['document','report'].map(k=>post(k,input('title','Title')+input('body','Text to share with this client',true),'Publish '+k)).join(''):'')+form('/logout','','Sign out'));

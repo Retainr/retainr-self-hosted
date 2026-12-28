@@ -21,6 +21,13 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
  for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,cents:4900},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]])
    assert.equal((await post('/e/1/'+action,data,key)).status,303,action);
+ assert.equal((await fetch(base+'/e/1/evidence',{headers:{cookie:client}})).status,404);
+ const evidence=await (await fetch(base+'/e/1/evidence',{headers:{cookie:owner}})).json();
+ const [record]=evidence.engagements[0].requests;
+ assert.equal(record.status,'completed');
+ assert.equal(record.description,'Update footer');
+ assert.match(record.updatedAt,/Z$/);
+ assert.deepEqual(Object.keys(evidence.engagements[0]),['id','requests']);
  const blueprint=await (await fetch(base+'/e/1/blueprint',{headers:{cookie:owner}})).json();
  assert.deepEqual(blueprint,{version:1,title:'First',scope:'One hour per month'});
  assert.equal((await post('/import',{blueprint:JSON.stringify(blueprint)},owner)).status,201);

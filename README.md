@@ -9,3 +9,7 @@ For Docker run `docker compose up --build -d`. State persists in the records vol
 Run `node recovery.mjs backup state /protected/location/portal.sqlite` while the portal runs. Use a new filename each time. Copy the snapshot to customer-controlled backup storage. Rehearse with `node recovery.mjs restore /protected/location/portal.sqlite recovery-state`. Start the restored copy with `RETAINR_STATE=recovery-state PORT=8284 node app.mjs`. Recovery generates a new owner key and preserves client keys. An upgrade should be rehearsed on a restored copy before switching traffic.
 
 Run `node --test` from the checkout. This initial implementation is independent of the separate commercial marketplace. Imported scope blueprints must follow the version-1 title/scope schema. Full migration of older portal databases is outside this initial release.
+
+### Monthly reporting
+
+Open a handover as its owner and choose **Export requests for maintenance reporting**. The file is private and contains request descriptions for that engagement. Use it as input to the separate Maintenance Intelligence collector. The full administrative export remains available on the owner home page. For installations upgraded from the initial alpha, already-delivered requests without a recorded delivery date require manual review before assigning them to a month.

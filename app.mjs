@@ -67,6 +67,10 @@ export function server({store,owner},origin){
       }
       const match=path.match(/^\/e\/(\d+)(?:\/([a-z]+))?$/);
       if(!match || (!isOwner && Number(match[1])!==id))return send(404);
+      if(match[2]==='evidence' && isOwner && req.method==='GET'){
+        res.setHeader('Content-Disposition','attachment; filename="retainr-engagement-'+match[1]+'.json"');
+        return send(200,JSON.stringify(store.reportInput(Number(match[1]))),'application/json');
+      }
       if(match[2]==='blueprint' && isOwner && req.method==='GET'){
         const {title,scope}=store.load(Number(match[1]));
         res.setHeader('Content-Disposition','attachment; filename="scope-blueprint.json"');

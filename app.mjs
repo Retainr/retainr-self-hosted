@@ -45,11 +45,11 @@ export function server({store,owner},origin){
         const address=req.socket.remoteAddress;
         let count=attempts.get(address);
         if(!count || count.until<=Date.now()){count={n:0,until:Date.now()+60000};attempts.set(address,count);}
-        if(++count.n>30)return send(429);
+        if(count.n>=30){res.setHeader('Retry-After',String(Math.ceil((count.until-Date.now())/1000)));return send(429);}
         const key=data.key || '';
         const isOwner=timingSafeEqual(Buffer.from(digest(key)),Buffer.from(digest(owner)));
         const id=isOwner?null:store.client(key);
-        if(!isOwner && !id)return send(401,login());
+        if(!isOwner && !id){count.n++;return send(401,login());}
         const sid=token();sessions.set(digest(sid),{isOwner,id,until:Date.now()+8*3600000});
         res.setHeader('Set-Cookie','retainr='+sid+'; Path=/; HttpOnly; SameSite=Strict'+secure);return redirect('/');
       }

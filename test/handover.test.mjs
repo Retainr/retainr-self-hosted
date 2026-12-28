@@ -19,7 +19,7 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  const clientKey=await create('First'),client=await login(clientKey),other=await login(await create('Second'));
  assert.equal((await post('/e/1/request',{text:'Update footer'},other)).status,404);
  assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
- for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,cents:4900},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]])
+ for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]])
    assert.equal((await post('/e/1/'+action,data,key)).status,303,action);
  assert.equal((await fetch(base+'/e/1/evidence',{headers:{cookie:client}})).status,404);
  const evidence=await (await fetch(base+'/e/1/evidence',{headers:{cookie:owner}})).json();
@@ -35,6 +35,7 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.equal((await fetch(base+'/export',{headers:{cookie:client}})).status,404);
  assert.equal((await post('/e/1/deliver',{request:1},client)).status,400);
  const exported=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
+ assert.equal(exported.engagements[0].requests[0].cents,4901);
  assert.equal(exported.engagements[0].requests[0].status,'delivered');
  assert.equal(exported.engagements[0].requests[0].updatedAt,record.updatedAt);
  assert.equal(JSON.stringify(exported).includes(clientKey),false);
@@ -47,11 +48,29 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.equal((await post('/login',{key:clientKey})).status,401);
  assert.equal((await fetch(base+'/e/1',{headers:{cookie:client}})).status,401);
  assert.equal((await fetch(base+'/e/2',{headers:{cookie:other}})).status,200);
- assert.ok(await login(nextKey));
+ for(let i=0;i<31;i++) assert.ok(await login(nextKey));
+ for(let i=0;i<29;i++) assert.equal((await post('/login',{key:'invalid'})).status,401);
+ const limited=await post('/login',{key:'invalid'});
+ assert.equal(limited.status,429);
+ assert.ok(Number(limited.headers.get('retry-after'))>0);
  const snap=join(root,'snapshot'),restored=join(root,'restored');
  execFileSync(process.execPath,['recovery.mjs','backup',dir,snap]);
  execFileSync(process.execPath,['recovery.mjs','restore',snap,restored]);
  const recovered=initialize(restored);assert.equal(recovered.store.client(nextKey),1);
  assert.deepEqual(recovered.store.load(1),ctx.store.load(1));recovered.store.db.close();
  const reopened=initialize(dir);assert.equal(reopened.owner,ctx.owner);reopened.store.db.close();
+});
+
+test('quotations preserve cents callers and reject ambiguous or unrepresentable prices', t => {
+  const root = mkdtempSync(join(tmpdir(), 'retainr-quote-'));
+  const {store} = initialize(root);
+  t.after(() => {store.db.close(); rmSync(root, {recursive:true, force:true});});
+  const {id} = store.create({title:'Example', scope:'Monthly maintenance'});
+  store.apply(id, 'client', 'request', {text:'Update footer'});
+  for (const data of [{price:'12.345'}, {price:'-1'}, {price:'10000000'}, {price:'1e2'}, {price:'49', cents:'49'}]) {
+    assert.throws(() => store.apply(id, 'owner', 'quote', {request:1, ...data}));
+  }
+  assert.equal(store.load(id).requests[0].status, 'requested');
+  store.apply(id, 'owner', 'quote', {request:1, cents:'4900'});
+  assert.equal(store.load(id).requests[0].cents, 4900);
 });

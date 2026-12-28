@@ -1,4 +1,6 @@
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
 function minutes(value) {
@@ -19,7 +21,7 @@ export function report(input) {
     `Remaining: ${Math.max(0,included-used)} min`, `Above allowance: ${Math.max(0,used-included)} min`].join('\n');
 }
 
-if (import.meta.main) {
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const {positionals} = parseArgs({allowPositionals:true});
   if (positionals.length !== 1) throw Error('Usage: node report.mjs INPUT.json');
   console.log(report(JSON.parse(readFileSync(positionals[0], 'utf8'))));

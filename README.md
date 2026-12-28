@@ -2,6 +2,8 @@
 
 A local client handover portal for freelancers and small agencies. This independent implementation starts with an empty database and uses Node’s HTTP and SQLite modules. No npm install or Retainr account is needed.
 
+See [a booking-page request move from quote to delivery](https://retainr.github.io/retainr-self-hosted/) in a read-only walkthrough generated from the portal.
+
 For the current pilot build, download and extract the ZIP from [GitHub Releases](https://github.com/Retainr/retainr-self-hosted/releases). Developers testing a handover can [join the pilot](https://github.com/Retainr/retainr-self-hosted/issues/2).
 
 With Node 24, run `node scripts/check-install.mjs` before first startup. This checks the local SQLite runtime, state directory access and listening port. Run it with the same user and environment as the portal. Then run `node app.mjs` and open http://127.0.0.1:8184. Read the access key from state/owner.key in your private editor. Sign in, create a handover and share its client key privately. A client accepts the maintenance scope, submits a change and approves the quoted USD price. The owner records work started and delivered, then shares a report. Handover documents support plain text. Owners can download a reusable JSON scope blueprint and import it for another engagement. Exports include confidential client content.

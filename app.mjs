@@ -58,7 +58,7 @@ export function server({store,owner},origin){
       if(!session || session.until<=Date.now())return send(path==='/'?200:401,login());
       const {id,isOwner}=session;
       if(path==='/logout' && req.method==='POST'){sessions.delete(sid);return redirect('/');}
-      if(path==='/' && req.method==='GET')return isOwner?send(200,home(store.list())):redirect('/e/'+id);
+      if(path==='/' && req.method==='GET')return isOwner?send(200,home(store.list(),store.ownerRequests())):redirect('/e/'+id);
       if(path==='/export' && isOwner && req.method==='GET')return send(200,JSON.stringify(store.exportEngagements()),'application/json');
       if(['/create','/import'].includes(path) && isOwner && req.method==='POST'){
         if(path==='/import'){data=JSON.parse(data.blueprint);if(data.version!==1) return send(400);}

@@ -62,6 +62,12 @@ export function openStore(file) {
     } catch(error) {db.exec('ROLLBACK');throw error;}
   }
   function list() {return db.prepare('SELECT id,title,scope,accepted FROM engagements ORDER BY id').all();}
+  function ownerRequests() {
+    return db.prepare(`SELECT r.id, r.engagement, r.text, r.status, e.title
+      FROM requests r JOIN engagements e ON e.id = r.engagement
+      WHERE r.status IN ('requested', 'approved', 'in progress')
+      ORDER BY r.id`).all();
+  }
   function load(id) {
     const engagement = db.prepare('SELECT id,title,scope,accepted FROM engagements WHERE id=?').get(id);
     if (!engagement) throw Error('Unknown engagement');
@@ -105,5 +111,5 @@ export function openStore(file) {
       db.exec('COMMIT');
     } catch(error) {db.exec('ROLLBACK');throw error;}
   }
-  return {db,create,replaceClientKey,list,load,apply,reportInput,exportEngagements,client:key=>db.prepare('SELECT id FROM engagements WHERE client=?').get(digest(key))?.id};
+  return {db,create,replaceClientKey,list,ownerRequests,load,apply,reportInput,exportEngagements,client:key=>db.prepare('SELECT id FROM engagements WHERE client=?').get(digest(key))?.id};
 }

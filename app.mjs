@@ -4,7 +4,7 @@ import { resolve,join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { openStore,token,digest } from './store.mjs';
-import { page,login,home,engagement } from './views.mjs';
+import { page,login,home,engagement,clientAccess } from './views.mjs';
 
 export function initialize(directory) {
   process.umask(0o077);
@@ -63,7 +63,7 @@ export function server({store,owner},origin){
       if(['/create','/import'].includes(path) && isOwner && req.method==='POST'){
         if(path==='/import'){data=JSON.parse(data.blueprint);if(data.version!==1) return send(400);}
         const result=store.create(data);
-        return send(201,page('Handover created','<p>Share this access key privately with the client.</p><pre>'+result.key+'</pre><a href="/e/'+result.id+'">Open handover</a>'));
+        return send(201,clientAccess('Handover created',origin,result.id,result.key));
       }
       const match=path.match(/^\/e\/(\d+)(?:\/([a-z]+))?$/);
       if(!match || (!isOwner && Number(match[1])!==id))return send(404);
@@ -71,7 +71,7 @@ export function server({store,owner},origin){
         const engagementId=Number(match[1]);
         const key=store.replaceClientKey(engagementId);
         for(const [sessionKey,active] of sessions) if(active.id===engagementId) sessions.delete(sessionKey);
-        return send(200,page('Client key replaced','<p>Share the new key privately with the client.</p><pre>'+key+'</pre><a href="/e/'+engagementId+'">Return to handover</a>'));
+        return send(200,clientAccess('Client key replaced',origin,engagementId,key));
       }
       if(match[2]==='evidence' && isOwner && req.method==='GET'){
         res.setHeader('Content-Disposition','attachment; filename="retainr-engagement-'+match[1]+'.json"');

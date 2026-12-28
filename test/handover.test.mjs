@@ -57,7 +57,10 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  const legacyExport=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
  assert.equal(legacyExport.engagements[0].requests[0].updatedAt,null);
  const replacement=await post('/e/1/rekey',{},owner);
- const nextKey=(await replacement.text()).match(/<pre>([0-9a-f]{64})<\/pre>/)[1];
+ const invitation=await replacement.text();
+ assert.ok(invitation.includes('<code>'+origin+'/</code>'));
+ assert.match(invitation,/separate private browser window/);
+ const nextKey=invitation.match(/<pre>([0-9a-f]{64})<\/pre>/)[1];
  assert.equal((await post('/login',{key:clientKey})).status,401);
  assert.equal((await fetch(base+'/e/1',{headers:{cookie:client}})).status,401);
  assert.equal((await fetch(base+'/e/2',{headers:{cookie:other}})).status,200);
@@ -86,4 +89,14 @@ test('quotations preserve cents callers and reject ambiguous or unrepresentable 
   assert.equal(store.load(id).requests[0].status, 'requested');
   store.apply(id, 'owner', 'quote', {request:1, cents:'4900'});
   assert.equal(store.load(id).requests[0].cents, 4900);
+});
+
+test('remote client instructions show the configured portal and keep the key outside the URL', async () => {
+  const { clientAccess } = await import('../views.mjs');
+  const key = 'a'.repeat(64);
+  const invitation = clientAccess('Handover created', 'https://clients.example:8443', 1, key);
+  assert.ok(invitation.includes('<code>https://clients.example:8443/</code>'));
+  assert.match(invitation, /Send your client this portal address/);
+  assert.ok(invitation.includes('<pre>'+key+'</pre>'));
+  assert.equal(invitation.split(key).length, 2);
 });

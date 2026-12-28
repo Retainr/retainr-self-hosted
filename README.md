@@ -2,6 +2,8 @@
 
 A local client handover portal for freelancers and small agencies. This independent implementation starts with an empty database and uses Node’s HTTP and SQLite modules. No npm install or Retainr account is needed.
 
+For the current pilot build, download and extract the ZIP from [GitHub Releases](https://github.com/Retainr/retainr-self-hosted/releases). Developers testing a handover can [join the pilot](https://github.com/Retainr/retainr-self-hosted/issues/2).
+
 With Node 24, run `node app.mjs` and open http://127.0.0.1:8184. Read the access key from state/owner.key in your private editor. Sign in, create a handover and share its client key privately. A client accepts the maintenance scope, submits a change and approves the quoted USD price. The owner records work started and delivered, then shares a report. Handover documents support plain text. Owners can download a reusable JSON scope blueprint and import it for another engagement. Exports include confidential client content.
 
 For Docker run `docker compose up --build -d`. State persists in the records volume. For remote use put a customer-owned HTTPS reverse proxy in front of the loopback port and set PUBLIC_ORIGIN to the exact external HTTPS origin. Configure login throttling at the proxy for per-client handling. The application checks POST origins, escapes rendered text and scopes records to each client key. Owner key rotation requires stopping the server, securely replacing state/owner.key with 64 random hex characters and restarting. Restarting clears sessions.
@@ -17,3 +19,24 @@ Open a handover as its owner and choose **Export requests for maintenance report
 ### Standalone extensions
 
 [Care Plan](extensions/care-plan/README.md) is a free MIT example for reporting a monthly allowance from manually recorded work. Copy the tool to a separate directory. On Node 24 use `node --permission --allow-fs-read=./report.mjs --allow-fs-read=./sample.json report.mjs sample.json` there to run the example with restricted file access. Extensions run outside the portal and receive only the files the operator selects. A manifest describes permissions; it does not enforce isolation. Review the source before running an extension and isolate untrusted code at the operating-system level.
+
+### First sign-in and recovery with Docker
+
+Run these commands from the extracted release or repository. To retrieve the owner key, create a private local directory and copy the file into it. Open the copied file in a private local editor and sign in at http://127.0.0.1:8184. Store the key in your password manager.
+
+```sh
+key_dir=$(mktemp -d)
+docker compose cp portal:/opt/retainr/state/owner.key "$key_dir/owner.key"
+```
+
+Choose a protected host directory for backups. The backup script reads a consistent snapshot from the running portal and refuses to replace an existing file. The restore script takes a separate Compose project name and writes only to an empty records volume. Build that project's image first. For example, with a backup directory that already exists:
+
+```sh
+./scripts/compose-backup.sh /protected/backups/handover.sqlite
+docker compose -p retainr-recovery build portal
+./scripts/compose-restore.sh retainr-recovery /protected/backups/handover.sqlite
+docker compose -p retainr-recovery run --rm --no-deps -p 127.0.0.1:8284:8184 \
+  -e PUBLIC_ORIGIN=http://127.0.0.1:8284 portal
+```
+
+Open http://127.0.0.1:8284 to rehearse client access with an existing client key. The first start generates a fresh owner key. Ctrl+C stops the rehearsal and the restored volume persists. Keep an off-device copy of the snapshot under your control.

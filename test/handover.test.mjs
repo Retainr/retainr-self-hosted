@@ -23,7 +23,20 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
  for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01',deliveryDate:'2027-02-28'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]]) {
    assert.equal((await post('/e/1/'+action,data,key)).status,303,action);
-   if(action==='quote') assert.match(await readPage('/e/1',client),/Quoted delivery date: 2027-02-28/);
+   if(action==='quote'){
+     const before=ctx.store.reportInput(1);
+     const reply=(path,request,body,cookie)=>post(path,{request,body},cookie);
+     assert.equal((await reply('/e/1/reply',1,'Is the <footer> included?',client)).status,303);
+     assert.equal((await reply('/e/1/reply',1,'Yes, both pages.',owner)).status,303);
+     assert.equal((await reply('/e/2/reply',1,'Wrong request',other)).status,400);
+     assert.equal((await reply('/e/1/reply',1,'Wrong portal',other)).status,404);
+     assert.deepEqual(ctx.store.reportInput(1),before);
+     const page=await readPage('/e/1',client);
+     assert.match(page,/Quoted delivery date: 2027-02-28/);
+     assert.match(page,/Is the &lt;footer&gt; included/);
+     assert.match(page,/Yes, both pages/);
+     assert.doesNotMatch(await readPage('/e/2',other),/Yes, both pages/);
+   }
    const inbox=await readPage('/',owner);
    const label={request:'Prepare quote',approve:'Start approved work',start:'Review work in progress'}[action];
    if(label){
@@ -51,6 +64,7 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  const exported=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
  assert.equal(exported.engagements[0].requests[0].quotedDeliveryDate,'2027-02-28');
  assert.equal(exported.engagements[0].requests[0].cents,4901);
+ assert.deepEqual(exported.engagements[0].requests[0].replies.map(r=>r.actor),['client','owner']);
  assert.equal(exported.engagements[0].requests[0].status,'delivered');
  assert.equal(exported.engagements[0].requests[0].updatedAt,record.updatedAt);
  assert.equal(JSON.stringify(exported).includes(clientKey),false);

@@ -21,6 +21,11 @@ export function openStore(file) {
   db.exec(`PRAGMA foreign_keys=ON; PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
     CREATE TABLE IF NOT EXISTS engagements(id INTEGER PRIMARY KEY,title TEXT NOT NULL,scope TEXT NOT NULL,client TEXT NOT NULL UNIQUE,accepted TEXT);
     CREATE TABLE IF NOT EXISTS requests(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,text TEXT NOT NULL,status TEXT NOT NULL DEFAULT 'requested',cents INTEGER);
+    CREATE TABLE IF NOT EXISTS request_replies(
+      id INTEGER PRIMARY KEY, request INTEGER NOT NULL REFERENCES requests(id),
+      actor TEXT NOT NULL CHECK(actor IN ('owner','client')), body TEXT NOT NULL,
+      created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+    CREATE INDEX IF NOT EXISTS replies_by_request ON request_replies(request,id);
     CREATE TABLE IF NOT EXISTS quote_dates(request INTEGER PRIMARY KEY REFERENCES requests(id), delivery_date TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,kind TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,actor TEXT NOT NULL,action TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
@@ -76,6 +81,13 @@ export function openStore(file) {
       FROM requests r LEFT JOIN request_activity a ON a.request=r.id
       LEFT JOIN quote_dates q ON q.request=r.id
       WHERE r.engagement=? ORDER BY r.id`).all(id);
+    const byRequest=new Map(requests.map(request=>{
+      request.replies=[];
+      return [request.id,request.replies];
+    }));
+    const replies=db.prepare(`SELECT m.request,m.actor,m.body,m.created FROM requests r
+      JOIN request_replies m ON m.request=r.id WHERE r.engagement=? ORDER BY m.id`).all(id);
+    for(const reply of replies) byRequest.get(reply.request).push(reply);
     return {...engagement,requests,...Object.fromEntries(['notes','history'].map(table =>
       [table,db.prepare('SELECT * FROM '+table+' WHERE engagement=? ORDER BY id').all(id)]))};
   }
@@ -99,6 +111,9 @@ export function openStore(file) {
         result=db.prepare('UPDATE engagements SET accepted=CURRENT_TIMESTAMP WHERE id=? AND accepted IS NULL').run(id);
       else if(action==='request' && actor==='client')
         result=db.prepare('INSERT INTO requests(engagement,text) VALUES(?,?)').run(id,field(data.text));
+      else if(action==='reply' && ['owner','client'].includes(actor))
+        result=db.prepare(`INSERT INTO request_replies(request,actor,body)
+          SELECT id,?,? FROM requests WHERE id=? AND engagement=?`).run(actor,field(data.body,4000),data.request,id);
       else if(['document','report'].includes(action) && actor==='owner')
         result=db.prepare('INSERT INTO notes(engagement,kind,title,body) VALUES(?,?,?,?)').run(id,action,field(data.title,160),field(data.body,16000));
       else {

@@ -2,7 +2,12 @@ const escape = value => String(value).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'
 const form=(action,fields,label)=>`<form method="post" action="${action}">${fields}<button>${escape(label)}</button></form>`;
 const input=(name,label,multi=false)=>`<label>${label} ${multi?`<textarea required name="${name}"></textarea>`:`<input required name="${name}">`}</label>`;
 export const page=(title,body)=>`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · Retainr</title><style>body{font:1rem/1.5 system-ui;margin:3rem auto;max-width:48rem;padding:0 1rem;color:#152d36}label,input,textarea{display:block}input,textarea{width:95%;padding:.6rem}textarea{min-height:5rem}form,article{margin:1rem 0;padding:1rem;background:#f2f6f5}button{margin-top:.5rem;padding:.55rem 1rem}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>${escape(title)}</h1>${body}</main></html>`;
-export const login=()=>page('Open your Retainr portal',form('/login','<label>Access key<input type="password" name="key" required></label>','Open portal'));
+export function login(message='') {
+  const notice = message ? '<p role="alert" id="key-notice">'+escape(message)+'</p>' : '';
+  const field = '<label>Access key<input type="password" name="key" required'+
+    (message?' aria-describedby="key-notice"':'')+'></label>';
+  return page('Open your Retainr portal',notice+form('/login',field,'Open portal'));
+}
 export function clientAccess(title, origin, id, key) {
   const portal = new URL('/', origin);
   const local = ['localhost', '[::1]'].includes(portal.hostname) || /^127(?:\.\d+){3}$/.test(portal.hostname);

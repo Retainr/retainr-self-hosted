@@ -14,7 +14,7 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  const base='http://127.0.0.1:'+app.address().port;
  const post=(path,data,cookie='',source=origin)=>fetch(base+path,{method:'POST',redirect:'manual',headers:{origin:source,cookie},body:new URLSearchParams(data)});
  const login=async(key)=>(await post('/login',{key})).headers.get('set-cookie').split(';')[0];
- const owner=await login(ctx.owner);
+ const owner=await login(`  ${ctx.owner}\n`);
  const readPage=async(path,cookie)=>(await fetch(base+path,{headers:{cookie}})).text();
  assert.match(await readPage('/',owner),/Start with one website/);
  const create=async(title)=>(await (await post('/create',{title,scope:'One hour per month'},owner)).text()).match(/<pre>([0-9a-f]{64})</)[1];
@@ -77,12 +77,17 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.ok(invitation.includes('<code>'+origin+'/</code>'));
  assert.match(invitation,/separate private browser window/);
  const nextKey=invitation.match(/<pre>([0-9a-f]{64})<\/pre>/)[1];
- assert.equal((await post('/login',{key:clientKey})).status,401);
+ const rejected=await post('/login',{key:clientKey});
+ assert.equal(rejected.status,401);
+ const rejectionPage=await rejected.text();
+ assert.match(rejectionPage,/That access key didn’t work/);
+ assert.ok(!rejectionPage.includes(clientKey));
  assert.equal((await fetch(base+'/e/1',{headers:{cookie:client}})).status,401);
  assert.equal((await fetch(base+'/e/2',{headers:{cookie:other}})).status,200);
  for(let i=0;i<31;i++) assert.ok(await login(nextKey));
  for(let i=0;i<29;i++) assert.equal((await post('/login',{key:'invalid'})).status,401);
  const limited=await post('/login',{key:'invalid'});
+ assert.match(await limited.clone().text(),/Wait one minute/);
  assert.equal(limited.status,429);
  assert.ok(Number(limited.headers.get('retry-after'))>0);
  const snap=join(root,'snapshot'),restored=join(root,'restored');

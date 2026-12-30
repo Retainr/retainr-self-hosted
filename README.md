@@ -54,6 +54,8 @@ Open **Discuss this request** under a change request to ask a question or reply.
 
 ### Monthly reporting
 
+In a report, write `Request #7` to link to that request in the same handover. Clients can follow the reference to see the agreed quote, delivery status and discussion.
+
 Open a handover as its owner and choose **Export requests for maintenance reporting**. The file is private and contains request descriptions for that engagement. Use it as input to the separate Maintenance Intelligence collector. The owner home page provides a full JSON export from one consistent database snapshot. Each request includes its most recent transition time in UTC (`updatedAt`), or `null` when the time is unknown. For installations upgraded from the initial alpha, already-delivered requests without a recorded delivery date require manual review before assigning them to a month.
 
 When evaluating Maintenance Intelligence, time two comparable client reports through final review. Use the [private reporting calculator](https://retainr.github.io/retainr-self-hosted/reporting-value.html) to compare your measured time with the proposed one-time or monthly price. The calculator also opens offline from `docs/reporting-value.html`.

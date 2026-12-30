@@ -21,7 +21,7 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  const clientKey=await create('First'),client=await login(clientKey),other=await login(await create('Second'));
  assert.equal((await post('/e/1/request',{text:'Update footer'},other)).status,404);
  assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
- for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01',deliveryDate:'2027-02-28'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]]) {
+ for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01',deliveryDate:'2027-02-28'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered · Request #1 & pending request #29'},owner]]) {
    const response=await post('/e/1/'+action,data,key);
    assert.equal(response.status,303,action);
    assert.equal(response.headers.get('location'),(data.request || action==='request') ? '/e/1#request-1' : '/e/1');
@@ -49,6 +49,13 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
      assert.doesNotMatch(inbox,/Update footer/);
    }
  }
+ const reportPage=await readPage('/e/1',client);
+ assert.match(reportPage,/<h3>Request #1<\/h3>/);
+ assert.match(reportPage,/Footer delivered · <a href="#request-1">Request #1<\/a> &amp; pending request #29/);
+ assert.equal((await post('/e/2/report',{title:'Review',body:'See Request #1'},owner)).status,303);
+ const otherPage=await readPage('/e/2',other);
+ assert.match(otherPage,/<pre>See Request #1<\/pre>/);
+ assert.doesNotMatch(otherPage,/href="#request-1"/);
  assert.doesNotMatch(await readPage('/',other),/Update footer|Your next actions/);
  assert.equal((await fetch(base+'/e/1/evidence',{headers:{cookie:client}})).status,404);
  const evidence=await (await fetch(base+'/e/1/evidence',{headers:{cookie:owner}})).json();

@@ -68,6 +68,10 @@ Request #${reminders} · You approved email reminders. Implementation is pending
 <details><summary>Both changes</summary><p>The client approved reminders, but the developer has yet to record delivery. Include them under outstanding work.</p></details>
 <details><summary>Only the report links</summary><p>Yes. The portal records delivery for request #${links}. Here’s the report the client can read. Follow a request number to check the original record.</p>${clientReport}</details>
 <p><a href="https://github.com/Retainr/retainr-self-hosted/commit/d98566a4ff81c0404c87976cb31bfabcab5eab70">Inspect the actual report-link change on GitHub</a>.</p>
+<details><summary>See what the reporting tool catches</summary>
+<p>Imagine your first draft mentions the reminder quote and leaves out the delivered report links. With this example, the private Maintenance Intelligence check returns:</p>
+<pre>Delivered requests without a linked work entry: #${links}</pre>
+<p>Review request #${links} and link it to the work you recorded. If an existing time entry covers it, use that entry so the minutes are counted once.</p></details>
 <p>Preparing this by hand for several clients? The Maintenance Intelligence pilot checks a draft against delivered requests and flags any missing references for your review. <a href="https://www.retainr.io/pricing/#maintenance-report-pilot">See the proposed price and try the pilot</a>.</p></section>`;
 
 } finally {

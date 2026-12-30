@@ -22,7 +22,9 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.equal((await post('/e/1/request',{text:'Update footer'},other)).status,404);
  assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
  for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01',deliveryDate:'2027-02-28'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered'},owner]]) {
-   assert.equal((await post('/e/1/'+action,data,key)).status,303,action);
+   const response=await post('/e/1/'+action,data,key);
+   assert.equal(response.status,303,action);
+   assert.equal(response.headers.get('location'),(data.request || action==='request') ? '/e/1#request-1' : '/e/1');
    if(action==='quote'){
      const before=ctx.store.reportInput(1);
      const reply=(path,request,body,cookie)=>post(path,{request,body},cookie);

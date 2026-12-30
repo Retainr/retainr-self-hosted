@@ -133,6 +133,8 @@ export function openStore(file) {
       }
       db.prepare('INSERT INTO history(engagement,actor,action) VALUES(?,?,?)').run(id,actor,action);
       db.exec('COMMIT');
+      if (action==='request') return Number(result.lastInsertRowid);
+      if (['reply','quote','approve','start','deliver'].includes(action)) return Number(data.request);
     } catch(error) {db.exec('ROLLBACK');throw error;}
   }
   return {db,create,replaceClientKey,list,ownerRequests,load,apply,reportInput,exportEngagements,client:key=>db.prepare('SELECT id FROM engagements WHERE client=?').get(digest(key))?.id};

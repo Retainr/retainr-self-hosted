@@ -84,8 +84,9 @@ export function server({store,owner},origin){
       }
       if(!match[2] && req.method==='GET')return send(200,engagement(store.load(Number(match[1])),isOwner));
       if(match[2] && req.method==='POST'){
-        store.apply(Number(match[1]),isOwner?'owner':'client',match[2],data);
-        return redirect('/e/'+match[1]);
+        const requestId=store.apply(Number(match[1]),isOwner?'owner':'client',match[2],data);
+        const request = requestId ? '#request-'+requestId : '';
+        return redirect('/e/'+match[1]+request);
       }
       send(404);
     }catch{send(400,page('Request unavailable','Check the fields and refresh the handover before trying again.'));}

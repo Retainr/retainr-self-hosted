@@ -1,3 +1,4 @@
+import { quoteCurrencies } from './quote-currencies.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { randomBytes, createHash } from 'node:crypto';
 
@@ -13,7 +14,7 @@ function quoteCents(data) {
     throw Error('Invalid price in cents');
   }
   const match = /^(\d{1,7})(?:\.(\d{1,2}))?$/.exec(data.price);
-  if (!match || Object.hasOwn(data, 'cents')) throw Error('Invalid USD price');
+  if (!match || Object.hasOwn(data, 'cents')) throw Error('Invalid quote price');
   return Number(match[1]) * 100 + Number((match[2] || '').padEnd(2, '0'));
 }
 export function openStore(file) {
@@ -26,6 +27,7 @@ export function openStore(file) {
       actor TEXT NOT NULL CHECK(actor IN ('owner','client')), body TEXT NOT NULL,
       created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE INDEX IF NOT EXISTS replies_by_request ON request_replies(request,id);
+    CREATE TABLE IF NOT EXISTS quote_currencies(request INTEGER PRIMARY KEY REFERENCES requests(id), currency TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS quote_dates(request INTEGER PRIMARY KEY REFERENCES requests(id), delivery_date TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,kind TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,actor TEXT NOT NULL,action TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
@@ -77,8 +79,10 @@ export function openStore(file) {
   function load(id) {
     const engagement = db.prepare('SELECT id,title,scope,accepted FROM engagements WHERE id=?').get(id);
     if (!engagement) throw Error('Unknown engagement');
-    const requests = db.prepare(`SELECT r.*, a.changed_at AS updatedAt, q.delivery_date AS quotedDeliveryDate
+    const requests = db.prepare(`SELECT r.*, a.changed_at AS updatedAt, q.delivery_date AS quotedDeliveryDate,
+      CASE WHEN r.cents IS NOT NULL THEN COALESCE(c.currency,'USD') END AS currency
       FROM requests r LEFT JOIN request_activity a ON a.request=r.id
+      LEFT JOIN quote_currencies c ON c.request=r.id
       LEFT JOIN quote_dates q ON q.request=r.id
       WHERE r.engagement=? ORDER BY r.id`).all(id);
     const byRequest=new Map(requests.map(request=>{
@@ -124,6 +128,10 @@ export function openStore(file) {
           .run(transition[2],action==='quote'?quoteCents(data):null,data.request,id,transition[1]);
       }
       if(result.changes!==1) throw Error('Action unavailable');
+      if(action==='quote' && Object.hasOwn(data,'currency')) {
+        if (!quoteCurrencies.includes(data.currency)) throw Error('Unsupported quote currency');
+        db.prepare('INSERT INTO quote_currencies(request,currency) VALUES(?,?)').run(data.request,data.currency);
+      }
       if(action==='quote' && data.deliveryDate) {
         const date = data.deliveryDate;
         const instant = Date.parse(date+'T00:00:00Z');

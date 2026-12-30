@@ -1,16 +1,38 @@
 # Retainr Self-Hosted
 
-**Start here for a new pilot installation.** This is the independent MIT-licensed alpha for website handovers and client maintenance. If you already run [the original Retainr/self-hosted portal](https://github.com/Retainr/self-hosted), follow that repository’s guidance for your existing records. This alpha starts with a fresh database and has no full migration from the original portal.
+Retainr helps freelancers and small agencies hand over a website and manage the changes that follow. Your client gets a private portal to agree on scope, request work and approve a price. You record delivery and share a maintenance report. The free MIT-licensed core runs on your infrastructure and stores client records in SQLite. You can use it without a Retainr account or subscription.
 
-A local client handover portal for freelancers and small agencies. This independent implementation starts with an empty database and uses Node’s HTTP and SQLite modules. No npm install or Retainr account is needed.
+## Start here
 
-See [a booking-page request move from quote to delivery](https://retainr.github.io/retainr-self-hosted/) in a read-only walkthrough generated from the portal.
+**See it before installing.** [Follow a booking-page change from quote to delivery](https://retainr.github.io/retainr-self-hosted/) in the read-only walkthrough.
 
-For the current pilot build, download and extract the ZIP from [GitHub Releases](https://github.com/Retainr/retainr-self-hosted/releases). Developers testing a handover can [join the pilot](https://github.com/Retainr/retainr-self-hosted/issues/2).
+**Try it on your computer.** Download the named ZIP from the [latest alpha in GitHub Releases](https://github.com/Retainr/retainr-self-hosted/releases), extract it, and open a terminal in the folder containing `app.mjs`. Choose one installation method:
 
-With Node 24, run `node scripts/check-install.mjs` before first startup. This checks the local SQLite runtime, state directory access and listening port. Run it with the same user and environment as the portal. Then run `node app.mjs` and open http://127.0.0.1:8184. Read the access key from state/owner.key in your private editor. Sign in, create a handover and share its client key privately. A client accepts the maintenance scope and submits a change. Enter the quote in US dollars (for example, `49.50` for $49.50). The client sees that amount before approving. The owner records work started and delivered, then shares a report. Handover documents support plain text. Owners can download a reusable JSON scope blueprint and import it for another engagement. Exports include confidential client content.
+- **Node 24.** Run the commands below. The first checks SQLite, storage access and the listening port. The second starts the portal. No npm install is needed.
 
-For Docker run `docker compose up --build -d`. State persists in the records volume. For remote use put a customer-owned HTTPS reverse proxy in front of the loopback port and set PUBLIC_ORIGIN to the exact external HTTPS origin. Configure login throttling at the proxy for per-client handling. The application checks POST origins, escapes rendered text and scopes records to each client key. Owner key rotation requires stopping the server, securely replacing state/owner.key with 64 random hex characters and restarting. Restarting clears sessions.
+  ```sh
+  node scripts/check-install.mjs
+  node app.mjs
+  ```
+
+  Open <http://127.0.0.1:8184>. Read `state/owner.key` in a private editor and use it to sign in as the owner.
+
+- **Docker Compose.** Run `docker compose up --build -d`, then [retrieve your owner key and sign in](#first-sign-in-and-recovery-with-docker). The records volume keeps your data across restarts.
+
+Using a coding agent? Give it the [Retainr deployment skill](.agents/skills/retainr-self-hosted-deployment/SKILL.md). If you already keep client records in the [original portal](https://github.com/Retainr/self-hosted), follow its upgrade instructions. This independent alpha starts with a fresh database and has no full migration from that portal.
+
+## Try your first handover
+
+1. As the owner, create a fictional handover and write down what maintenance covers. Keep the owner key private.
+2. In a private browser window, sign in with that handover’s **client key**. Accept the scope and request a change, such as adding a booking button.
+3. Back in the owner window, clarify the request and enter a quote in US dollars. Entering `49.50` quotes $49.50. Switch to the client window to review and approve it.
+4. As the owner, record when work starts and when it is delivered. Share a report and check what the client can see.
+
+For another engagement, you can export the scope as a JSON blueprint and import it again. Handover documents support plain text. Before inviting a real client, configure HTTPS and rehearse recovery below.
+
+## Host it for a client
+
+For remote use put a customer-owned HTTPS reverse proxy in front of the loopback port and set PUBLIC_ORIGIN to the exact external HTTPS origin. Configure login throttling at the proxy for per-client handling. The application checks POST origins, escapes rendered text and scopes records to each client key. Owner key rotation requires stopping the server, securely replacing state/owner.key with 64 random hex characters and restarting. Restarting clears sessions.
 
 For example, if your existing Caddy proxy runs on the same host, point your domain at that host and use the following site block, substituting your own domain:
 
@@ -60,3 +82,10 @@ docker compose -p retainr-recovery run --rm --no-deps -p 127.0.0.1:8284:8184 \
 ```
 
 Open http://127.0.0.1:8284 to rehearse client access with an existing client key. The first start generates a fresh owner key. Ctrl+C stops the rehearsal and the restored volume persists. Keep an off-device copy of the snapshot under your control.
+
+
+## About Me
+
+I’m [Pierre-Henry Soria](https://github.com/pH-7). I built Retainr Self-Hosted for the conversation that starts after a website goes live: “Could you change one more thing?” I wanted a developer and their client to be able to look at the same request and see what was agreed, what it costs and what has been delivered.
+
+If you try it on a handover, I’d like to hear where you or your client got stuck. [Join the developer pilot](https://github.com/Retainr/retainr-self-hosted/issues/2) and use fictional examples when sharing feedback publicly.

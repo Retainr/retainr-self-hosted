@@ -4,7 +4,7 @@ Retainr helps freelancers and small agencies hand over a website and manage the 
 
 ## Start here
 
-**See it before installing.** [Follow a booking-page change from quote to delivery](https://retainr.github.io/retainr-self-hosted/) in the read-only walkthrough.
+**See it before installing.** [Follow a booking-page change from quote to delivery](https://retainr.github.io/retainr-self-hosted/) in the read-only walkthrough. Then [try a month-end review](https://retainr.github.io/retainr-self-hosted/#month-end) using a change from Retainr’s own release.
 
 **Try it on your computer.** Download the named ZIP from the [latest alpha in GitHub Releases](https://github.com/Retainr/retainr-self-hosted/releases), extract it, and open a terminal in the folder containing `app.mjs`. Choose one installation method:
 

@@ -7,7 +7,7 @@ RUN apk --no-cache upgrade && rm -rf /usr/local/lib/node_modules /opt/yarn-* \
 FROM scratch
 COPY --from=runtime-files / /
 WORKDIR /opt/retainr
-COPY app.mjs store.mjs views.mjs recovery.mjs ./
+COPY app.mjs store.mjs views.mjs quote-currencies.mjs recovery.mjs ./
 RUN mkdir state && chown node:node state
 USER node
 ENV HOST=0.0.0.0

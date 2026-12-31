@@ -21,7 +21,7 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  const clientKey=await create('First'),client=await login(clientKey),other=await login(await create('Second'));
  assert.equal((await post('/e/1/request',{text:'Update footer'},other)).status,404);
  assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
- for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01',deliveryDate:'2027-02-28'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered · Request #1 & pending request #29'},owner]]) {
+ for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01',currency:'NZD',deliveryDate:'2027-02-28'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered · Request #1 & pending request #29'},owner]]) {
    const response=await post('/e/1/'+action,data,key);
    assert.equal(response.status,303,action);
    assert.equal(response.headers.get('location'),(data.request || action==='request') ? '/e/1#request-1' : '/e/1');
@@ -34,6 +34,7 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
      assert.equal((await reply('/e/1/reply',1,'Wrong portal',other)).status,404);
      assert.deepEqual(ctx.store.reportInput(1),before);
      const page=await readPage('/e/1',client);
+     assert.match(page,/NZD 49\.01/);
      assert.match(page,/Quoted delivery date: 2027-02-28/);
      assert.match(page,/Is the &lt;footer&gt; included/);
      assert.match(page,/Yes, both pages/);
@@ -72,6 +73,7 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.equal((await post('/e/1/deliver',{request:1},client)).status,400);
  const exported=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
  assert.equal(exported.engagements[0].requests[0].quotedDeliveryDate,'2027-02-28');
+ assert.equal(exported.engagements[0].requests[0].currency,'NZD');
  assert.equal(exported.engagements[0].requests[0].cents,4901);
  assert.deepEqual(exported.engagements[0].requests[0].replies.map(r=>r.actor),['client','owner']);
  assert.equal(exported.engagements[0].requests[0].status,'delivered');
@@ -113,12 +115,16 @@ test('quotations preserve cents callers and reject ambiguous or unrepresentable 
   t.after(() => {store.db.close(); rmSync(root, {recursive:true, force:true});});
   const {id} = store.create({title:'Example', scope:'Monthly maintenance'});
   store.apply(id, 'client', 'request', {text:'Update footer'});
-  for (const data of [{price:'49',deliveryDate:'2027-02-29'}, {price:'12.345'}, {price:'-1'}, {price:'10000000'}, {price:'1e2'}, {price:'49', cents:'49'}]) {
+  for (const data of [{price:'49',currency:'invalid'}, {price:'49',deliveryDate:'2027-02-29'}, {price:'12.345'}, {price:'-1'}, {price:'10000000'}, {price:'1e2'}, {price:'49', cents:'49'}]) {
     assert.throws(() => store.apply(id, 'owner', 'quote', {request:1, ...data}));
   }
   assert.equal(store.load(id).requests[0].status, 'requested');
   store.apply(id, 'owner', 'quote', {request:1, cents:'4900'});
   assert.equal(store.load(id).requests[0].cents, 4900);
+  assert.equal(store.load(id).requests[0].currency, 'USD');
+  const request = store.apply(id,'client','request',{text:'Update opening hours'});
+  store.apply(id,'owner','quote',{request,price:'12.34',currency:'CAD'});
+  assert.equal(store.load(id).requests[1].currency, 'CAD');
 });
 
 test('remote client instructions show the configured portal and keep the key outside the URL', async () => {

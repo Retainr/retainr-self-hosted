@@ -27,7 +27,7 @@ try {
   store.apply(id, 'client', 'request', {text: 'Add a booking page for studio visits.'});
   const request = store.load(id).requests[0].id;
   capture('A client asks for a booking page', 'Juniper Studio has accepted its maintenance scope. A new page is extra work, so the developer can quote for it.', 'requested', true);
-  store.apply(id, 'owner', 'quote', {request, price: '85.00', deliveryDate: '2027-02-12'});
+  store.apply(id, 'owner', 'quote', {request, price: '85.00', deliverable: 'One booking page linked to your existing scheduler. Custom scheduling software is outside this quote.', deliveryDate: '2027-02-12'});
   capture('The client sees the price and delivery date', 'The quote is now visible in the private client portal. The client chooses whether to approve USD 85 for delivery by February 12.', 'quoted');
   store.apply(id, 'client', 'approve', {request});
   capture('The developer can start', 'Approval records the agreement to proceed. At this point the monthly reporting export still lists the request as approved.', 'approved', true);

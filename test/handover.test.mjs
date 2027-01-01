@@ -21,11 +21,13 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  const clientKey=await create('First'),client=await login(clientKey),other=await login(await create('Second'));
  assert.equal((await post('/e/1/request',{text:'Update footer'},other)).status,404);
  assert.equal((await post('/e/1/request',{text:'Update footer'},client,'https://other.example')).status,403);
+ let approvedAt;
  for(const [action,data,key] of [['accept',{},client],['request',{text:'Update footer'},client],['quote',{request:1,price:'49.01',currency:'NZD',deliverable:'One <footer> link only.',deliveryDate:'2027-02-28'},owner],['approve',{request:1},client],['start',{request:1},owner],['deliver',{request:1},owner],['document',{title:'Handover',body:'Restore instructions'},owner],['report',{title:'December',body:'Footer delivered · Request #1 & pending request #29'},owner]]) {
    const response=await post('/e/1/'+action,data,key);
    assert.equal(response.status,303,action);
    assert.equal(response.headers.get('location'),(data.request || action==='request') ? '/e/1#request-1' : '/e/1');
    if(action==='quote'){
+     assert.equal(ctx.store.load(1).requests[0].approvedAt,null);
      const before=ctx.store.reportInput(1);
      const reply=(path,request,body,cookie)=>post(path,{request,body},cookie);
      assert.equal((await reply('/e/1/reply',1,'Is the <footer> included?',client)).status,303);
@@ -42,6 +44,13 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
      assert.match(page,/Yes, both pages/);
      assert.doesNotMatch(await readPage('/e/2',other),/Yes, both pages/);
    }
+   if(action==='approve'){
+     const request=ctx.store.load(1).requests[0];
+     approvedAt=request.approvedAt;
+     assert.match(approvedAt,/Z$/);
+     assert.equal(approvedAt,request.updatedAt);
+     assert.equal((await post('/e/1/approve',{request:1},client)).status,400);
+   }
    const inbox=await readPage('/',owner);
    const label={request:'Prepare quote',approve:'Start approved work',start:'Review work in progress'}[action];
    if(label){
@@ -53,6 +62,8 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
    }
  }
  const reportPage=await readPage('/e/1',client);
+ for(const cookie of [owner,client]) assert.ok((await readPage('/e/1',cookie)).includes('Quote approved on <time datetime="'+approvedAt+'">'));
+ assert.doesNotMatch(await readPage('/e/2',other),/Quote approved on/);
  assert.match(reportPage,/<h3>Request #1<\/h3>/);
  assert.match(reportPage,/Footer delivered · <a href="#request-1">Request #1<\/a> &amp; pending request #29/);
  assert.equal((await post('/e/2/report',{title:'Review',body:'See Request #1'},owner)).status,303);
@@ -78,12 +89,15 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
  assert.equal(exported.engagements[0].requests[0].quotedDeliverable,'One <footer> link only.');
  assert.equal(exported.engagements[0].requests[0].currency,'NZD');
  assert.equal(exported.engagements[0].requests[0].cents,4901);
+ assert.equal(exported.engagements[0].requests[0].approvedAt,approvedAt);
  assert.deepEqual(exported.engagements[0].requests[0].replies.map(r=>r.actor),['client','owner']);
  assert.equal(exported.engagements[0].requests[0].status,'delivered');
  assert.equal(exported.engagements[0].requests[0].updatedAt,record.updatedAt);
  assert.equal(JSON.stringify(exported).includes(clientKey),false);
  // Pre-activity-tracking installations have requests with no known transition date.
  ctx.store.db.prepare('DELETE FROM request_activity WHERE request=?').run(record.id);
+ ctx.store.db.prepare('DELETE FROM quote_approvals WHERE request=?').run(record.id);
+ assert.doesNotMatch(await readPage('/e/1',client),/Quote approved on/);
  const legacyExport=await (await fetch(base+'/export',{headers:{cookie:owner}})).json();
  assert.equal(legacyExport.engagements[0].requests[0].updatedAt,null);
  const replacement=await post('/e/1/rekey',{},owner);

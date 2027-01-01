@@ -29,6 +29,11 @@ export function openStore(file) {
     CREATE INDEX IF NOT EXISTS replies_by_request ON request_replies(request,id);
     CREATE TABLE IF NOT EXISTS quote_currencies(request INTEGER PRIMARY KEY REFERENCES requests(id), currency TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS quote_deliverables(request INTEGER PRIMARY KEY REFERENCES requests(id), description TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS quote_approvals(request INTEGER PRIMARY KEY REFERENCES requests(id), approved_at TEXT NOT NULL);
+    CREATE TRIGGER IF NOT EXISTS record_quote_approval AFTER UPDATE OF status ON requests
+    WHEN OLD.status='quoted' AND NEW.status='approved' BEGIN
+      INSERT INTO quote_approvals VALUES(NEW.id,strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+    END;
     CREATE TABLE IF NOT EXISTS quote_dates(request INTEGER PRIMARY KEY REFERENCES requests(id), delivery_date TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,kind TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS history(id INTEGER PRIMARY KEY,engagement INTEGER NOT NULL REFERENCES engagements,actor TEXT NOT NULL,action TEXT NOT NULL,created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);`);
@@ -80,11 +85,12 @@ export function openStore(file) {
   function load(id) {
     const engagement = db.prepare('SELECT id,title,scope,accepted FROM engagements WHERE id=?').get(id);
     if (!engagement) throw Error('Unknown engagement');
-    const requests = db.prepare(`SELECT r.*, a.changed_at AS updatedAt, q.delivery_date AS quotedDeliveryDate, d.description AS quotedDeliverable,
+    const requests = db.prepare(`SELECT r.*, a.changed_at AS updatedAt, approval.approved_at AS approvedAt, q.delivery_date AS quotedDeliveryDate, d.description AS quotedDeliverable,
       CASE WHEN r.cents IS NOT NULL THEN COALESCE(c.currency,'USD') END AS currency
       FROM requests r LEFT JOIN request_activity a ON a.request=r.id
       LEFT JOIN quote_currencies c ON c.request=r.id
       LEFT JOIN quote_deliverables d ON d.request=r.id
+      LEFT JOIN quote_approvals approval ON approval.request=r.id
       LEFT JOIN quote_dates q ON q.request=r.id
       WHERE r.engagement=? ORDER BY r.id`).all(id);
     const byRequest=new Map(requests.map(request=>{

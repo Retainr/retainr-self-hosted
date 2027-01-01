@@ -25,7 +25,7 @@ Using a coding agent? Give it the [Retainr deployment skill](.agents/skills/reta
 
 1. As the owner, create a fictional handover and write down what maintenance covers. Keep the owner key private.
 2. In a private browser window, sign in with that handover’s **client key**. Accept the scope and request a change, such as adding a booking button.
-3. Back in the owner window, describe what the quote covers. Choose the currency you agreed with your client (USD, CAD or NZD) and enter the amount. Selecting CAD and entering `49.50` shows the client CAD 49.50. Existing quotes remain in USD. Switch to the client window to review and approve it. For new approvals, both parties can see the approval date and time in UTC, even after delivery.
+3. Back in the owner window, describe what the quote covers. Choose the currency you agreed with your client (USD, CAD or NZD) and enter the amount. Selecting CAD and entering `49.50` shows the client CAD 49.50. Existing quotes remain in USD. In the client window, follow **Quotes to review** to check the details and approve the quote. For new approvals, both parties can see the approval date and time in UTC, even after delivery.
 4. As the owner, record when work starts and when it is delivered. Share a report and check what the client can see.
 
 For another engagement, you can export the scope as a JSON blueprint and import it again. Handover documents support plain text. Before inviting a real client, configure HTTPS and rehearse recovery below.

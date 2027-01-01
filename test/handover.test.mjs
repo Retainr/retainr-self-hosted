@@ -38,6 +38,11 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
      const page=await readPage('/e/1',client);
      assert.match(page,/One &lt;footer&gt; link only/);
      assert.doesNotMatch(await readPage('/e/2',other),/link only/);
+     assert.ok(page.includes('<nav aria-labelledby="quotes-to-review">'));
+     assert.ok(page.includes('<a href="#request-1">Request #1 · Update footer</a>'));
+     for(const [path,cookie] of [['/e/1',owner],['/e/2',other]]) {
+       assert.doesNotMatch(await readPage(path,cookie),/Quotes to review/);
+     }
      assert.match(page,/NZD 49\.01/);
      assert.match(page,/Quoted delivery date: 2027-02-28/);
      assert.match(page,/Is the &lt;footer&gt; included/);
@@ -45,6 +50,7 @@ test('two private engagements, quotes, delivery and recovery',async t=>{
      assert.doesNotMatch(await readPage('/e/2',other),/Yes, both pages/);
    }
    if(action==='approve'){
+     assert.doesNotMatch(await readPage('/e/1',client),/Quotes to review/);
      const request=ctx.store.load(1).requests[0];
      approvedAt=request.approvedAt;
      assert.match(approvedAt,/Z$/);

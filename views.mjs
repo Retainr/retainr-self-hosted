@@ -43,6 +43,13 @@ function noteBody(note, requestIds) {
   return body.replace(/\bRequest #([1-9]\d*)\b/gi, (label,id) =>
     requestIds.has(id) ? `<a href="#request-${id}">${label}</a>` : label);
 }
+function quotesToReview(requests) {
+  const links = requests.filter(request => request.status === 'quoted').map(request =>
+    `<li><a href="#request-${request.id}">Request #${request.id} · ${escape(request.text)}</a></li>`
+  );
+  if (!links.length) return '';
+  return '<nav aria-labelledby="quotes-to-review"><h2 id="quotes-to-review">Quotes to review</h2><ul>'+links.join('')+'</ul></nav>';
+}
 export function engagement(e,owner){
   const requestIds = new Set(e.requests.map(request => String(request.id)));
   const post=(a,f,l)=>form('/e/'+e.id+'/'+a,f,l);
@@ -52,7 +59,7 @@ export function engagement(e,owner){
     const step=steps[r.status];
     return `<div id="request-${r.id}"><article><h3>Request #${r.id}</h3><strong>${escape(r.text)}</strong><p>${escape(r.status)}${r.cents===null?'':' · '+escape(r.currency)+' '+(r.cents/100).toFixed(2)}</p>${r.quotedDeliverable?'<p><strong>What this quote covers</strong></p><pre>'+escape(r.quotedDeliverable)+'</pre>':''}${r.quotedDeliveryDate?'<p>Quoted delivery date: '+escape(r.quotedDeliveryDate)+'</p>':''}${r.approvedAt?'<p>Quote approved on <time datetime="'+escape(r.approvedAt)+'">'+escape(r.approvedAt.slice(0,16).replace('T',' at '))+' UTC</time></p>':''}${step?post(step,`<input type="hidden" name="request" value="${r.id}">`+(step==='quote'?'<label>What this quote covers (optional)<textarea name="deliverable" maxlength="2000" placeholder="One booking page linked to your existing scheduler."></textarea></label><label>Quote currency<select name="currency">'+quoteCurrencies.map(code => '<option>'+code+'</option>').join('')+'</select></label><label>Quote amount<input required name="price" inputmode="decimal" pattern="[0-9]{1,7}([.][0-9]{1,2})?" placeholder="49.00"></label><label>Delivery date (optional)<input type="date" name="deliveryDate"></label>':''),labels[step]):''}</article>${discussion(r,post)}</div>`;
   }).join('');
-  return page(e.title,(owner?`<p><a href="/">All client handovers</a></p><a href="/e/${e.id}/blueprint">Download reusable scope blueprint</a> · <a href="/e/${e.id}/evidence">Export requests for maintenance reporting</a>`:'')+`<h2>Agreement</h2><pre>${escape(e.scope)}</pre>`+(e.accepted?'Accepted '+escape(e.accepted):owner?'Awaiting acceptance':post('accept','','Accept agreement'))+
+  return page(e.title,(owner?`<p><a href="/">All client handovers</a></p><a href="/e/${e.id}/blueprint">Download reusable scope blueprint</a> · <a href="/e/${e.id}/evidence">Export requests for maintenance reporting</a>`:quotesToReview(e.requests))+`<h2>Agreement</h2><pre>${escape(e.scope)}</pre>`+(e.accepted?'Accepted '+escape(e.accepted):owner?'Awaiting acceptance':post('accept','','Accept agreement'))+
     '<h2>Change requests</h2>'+requests+(owner?'':post('request',input('text','Requested change',true),'Submit request'))+
     '<h2>Handover documents and reports</h2>'+e.notes.map(n=>`<article><small>${escape(n.kind)}</small><h3>${escape(n.title)}</h3><pre>${noteBody(n,requestIds)}</pre></article>`).join('')+
     (owner?['document','report'].map(k=>post(k,input('title','Title')+input('body','Text to share with this client',true),'Publish '+k)).join(''):'')+(owner?post('rekey','','Replace client key and sign client out'):'')+form('/logout','','Sign out'));

@@ -36,6 +36,8 @@ try {
   store.apply(id, 'owner', 'quote', {request, price: '85.00', deliverable: 'One booking page linked to your existing scheduler. Custom scheduling software is outside this quote.', deliveryDate: '2027-02-12'});
   capture('The client sees the price and delivery date', 'The quote is now visible in the private client portal. The client chooses whether to approve USD 85 for delivery by February 12.', 'quoted', 'approved', 'Approve the quote as the client');
   store.apply(id, 'client', 'approve', {request});
+  // Keep the fictional approval date stable across walkthrough builds.
+  store.db.prepare('UPDATE quote_approvals SET approved_at=? WHERE request=?').run('2027-02-08T09:30:00.000Z', request);
   capture('The developer can start', 'Approval records the agreement to proceed. At this point the monthly reporting export still lists the request as approved.', 'approved', 'in-progress', 'Start the approved work', true);
   assert.equal(store.reportInput(id).engagements[0].requests[0].status, 'approved');
   store.apply(id, 'owner', 'start', {request});
